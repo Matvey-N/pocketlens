@@ -66,7 +66,9 @@ public class CsvReader {
         try {
             return format.parse(new StringReader(text));
         } catch (IOException | IllegalArgumentException e) {
-            throw new ApiException(ErrorCode.IMPORT_FILE_INVALID, "The file is not a valid CSV file: " + e.getMessage());
+            throw new ApiException(ErrorCode.IMPORT_FILE_INVALID, "The file cannot be read with the separator '"
+                    + delimiter + "' of the chosen format. Choose another bank format or use \"My bank is not listed\". ("
+                    + e.getMessage() + ")");
         }
     }
 
