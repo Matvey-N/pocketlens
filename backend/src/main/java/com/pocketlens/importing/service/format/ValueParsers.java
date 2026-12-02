@@ -60,13 +60,27 @@ public final class ValueParsers {
             throw new RowParseException("date format '" + pattern + "' is invalid");
         }
         String value = raw.strip();
+        LocalDate date = tryParse(value, formatter);
+        if (date == null) {
+            // Banks often drop leading zeros ("2026-10-07 2:56:24", "3.1.2026"): retry with variable-width fields.
+            String relaxed = pattern.replace("HH", "H").replace("dd", "d").replace("MM", "M").replace("mm", "m")
+                    .replace("ss", "s");
+            date = relaxed.equals(pattern) ? null : tryParse(value, DateTimeFormatter.ofPattern(relaxed, Locale.ROOT));
+        }
+        if (date == null) {
+            throw new RowParseException("date '" + raw + "' does not match " + pattern);
+        }
+        return date;
+    }
+
+    private static LocalDate tryParse(String value, DateTimeFormatter formatter) {
         try {
             return LocalDate.parse(value, formatter);
         } catch (DateTimeParseException dateOnly) {
             try {
                 return LocalDateTime.parse(value, formatter).toLocalDate();
             } catch (DateTimeParseException withTime) {
-                throw new RowParseException("date '" + raw + "' does not match " + pattern);
+                return null;
             }
         }
     }

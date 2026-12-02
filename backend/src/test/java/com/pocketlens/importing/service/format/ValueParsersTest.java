@@ -43,6 +43,9 @@ class ValueParsersTest {
         assertThat(ValueParsers.parseDate("2026-11-03", "yyyy-MM-dd")).isEqualTo(LocalDate.of(2026, 11, 3));
         assertThat(ValueParsers.parseDate("2026-11-03 10:15:00", "yyyy-MM-dd HH:mm:ss"))
                 .isEqualTo(LocalDate.of(2026, 11, 3));
+        assertThat(ValueParsers.parseDate("2026-10-07 2:56:24", "yyyy-MM-dd HH:mm:ss"))
+                .isEqualTo(LocalDate.of(2026, 10, 7));
+        assertThat(ValueParsers.parseDate("3.1.2026", "dd.MM.yyyy")).isEqualTo(LocalDate.of(2026, 1, 3));
         assertThatThrownBy(() -> ValueParsers.parseDate("03/11/2026", "yyyy-MM-dd"))
                 .isInstanceOf(RowParseException.class);
         assertThatThrownBy(() -> ValueParsers.parseDate("", "yyyy-MM-dd")).isInstanceOf(RowParseException.class);
