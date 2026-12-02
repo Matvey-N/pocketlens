@@ -91,7 +91,7 @@ class ExpenseFlowIT extends IntegrationTest {
         mvc.perform(get("/api/v1/imports").header(HttpHeaders.AUTHORIZATION, auth))
                 .andExpect(jsonPath("$.length()").value(2));
         mvc.perform(get("/api/v1/imports/formats").header(HttpHeaders.AUTHORIZATION, auth))
-                .andExpect(jsonPath("$.length()").value(4));
+                .andExpect(jsonPath("$.length()").value(6));
 
         mvc.perform(get("/api/v1/users/me/export").header(HttpHeaders.AUTHORIZATION, auth))
                 .andExpect(status().isOk())
