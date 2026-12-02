@@ -3,6 +3,22 @@ import { Box, Typography } from '@mui/material';
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 
 const MAX_SIZE_BYTES = 5 * 1024 * 1024;
+const CSV_TYPES = [
+  'text/csv',
+  'text/comma-separated-values',
+  'application/csv',
+  'application/vnd.ms-excel',
+  'text/plain',
+];
+
+/**
+ * Phones often report bank exports with another MIME type or without the .csv extension, so the name or the
+ * type is enough; the server checks the content anyway.
+ */
+function isCsv(file: File): boolean {
+  const name = file.name.toLowerCase();
+  return name.endsWith('.csv') || name.endsWith('.txt') || CSV_TYPES.includes(file.type);
+}
 
 interface FileDropzoneProps {
   file: File | null;
@@ -17,7 +33,7 @@ export function FileDropzone({ file, onFile, onError }: FileDropzoneProps) {
 
   const accept = (candidate: File | undefined) => {
     if (!candidate) return;
-    if (!candidate.name.toLowerCase().endsWith('.csv')) {
+    if (!isCsv(candidate)) {
       onError('Choose a CSV file (.csv).');
       return;
     }
@@ -77,7 +93,7 @@ export function FileDropzone({ file, onFile, onError }: FileDropzoneProps) {
       <input
         ref={input}
         type="file"
-        accept=".csv,text/csv"
+        accept={`.csv,.txt,${CSV_TYPES.join(',')}`}
         hidden
         data-testid="file-input"
         onChange={(e) => accept(e.target.files?.[0])}

@@ -7,7 +7,7 @@ A complete integration workflow. Prerequisite: the steps of [Getting started](ge
 
 ```bash
 curl -s $BASE/imports/formats -H "Authorization: Bearer $TOKEN" | jq '.[].id'
-# "eu-debit-credit" "generic" "revolut" "wise"
+# "eu-debit-credit" "generic" "revolut" "swedbank" "swedbank-semicolon" "wise"
 ```
 
 Unknown bank? Upload the file to `POST /imports/preview` to see its headers, then save a mapping with

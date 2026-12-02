@@ -3,6 +3,15 @@
 All notable changes of the PocketLens API and application. Format: [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org) (see `docs/concepts/versioning.md`).
 
+## [1.1.0] — 2026-12-02
+
+### Added
+- Swedbank statement import (`swedbank` for the Lithuanian comma export, `swedbank-semicolon` for EE/LV or files
+  re-saved in Excel). Balance and turnover rows are skipped; D/K sets the sign. Example: `docs/examples/sample-swedbank.csv`.
+
+### Fixed
+- Choosing a CSV file on phones: files reported as `text/comma-separated-values` or `.txt` are accepted.
+
 ## [1.0.0] — 2026-11-22
 
 ### Added

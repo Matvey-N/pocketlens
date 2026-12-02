@@ -47,7 +47,7 @@ public class ImportService {
     private static final int MAX_REPORTED_ERRORS = 20;
     private static final int PREVIEW_ROWS = 5;
     private static final Set<String> CSV_CONTENT_TYPES = Set.of("text/csv", "application/csv", "text/plain",
-            "application/vnd.ms-excel", "application/octet-stream");
+            "application/vnd.ms-excel", "application/octet-stream", "text/comma-separated-values");
 
     private final StatementFormatRegistry registry;
     private final ImportProfileRepository profiles;
@@ -127,8 +127,7 @@ public class ImportService {
             Set<String> lowerHeaders = headers.stream().map(h -> h.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
             List<String> matching = registry.all().stream()
                     .filter(f -> f.delimiter() == delimiter)
-                    .filter(f -> f.requiredColumns().stream()
-                            .allMatch(c -> lowerHeaders.contains(c.toLowerCase(Locale.ROOT))))
+                    .filter(f -> f.matches(lowerHeaders))
                     .map(StatementFormat::id)
                     .toList();
             return new CsvPreview(String.valueOf(delimiter), headers, rows, matching);
@@ -164,7 +163,7 @@ public class ImportService {
         }
         String name = file.fileName() == null ? "" : file.fileName().toLowerCase(Locale.ROOT);
         String type = file.contentType() == null ? "" : file.contentType().toLowerCase(Locale.ROOT);
-        if (!name.endsWith(".csv") && !CSV_CONTENT_TYPES.contains(type)) {
+        if (!name.endsWith(".csv") && !name.endsWith(".txt") && !CSV_CONTENT_TYPES.contains(type)) {
             throw new ApiException(ErrorCode.IMPORT_FILE_INVALID, "Only CSV files can be imported");
         }
     }
@@ -173,10 +172,10 @@ public class ImportService {
         try (CSVParser parser = csvReader.open(text, format.delimiter())) {
             List<String> headers = csvReader.headers(parser);
             Set<String> lowerHeaders = headers.stream().map(h -> h.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
-            List<String> missing = format.requiredColumns().stream()
-                    .filter(c -> !lowerHeaders.contains(c.toLowerCase(Locale.ROOT)))
-                    .toList();
-            if (!missing.isEmpty()) {
+            if (!format.matches(lowerHeaders)) {
+                List<String> missing = format.requiredColumns().stream()
+                        .filter(c -> !lowerHeaders.contains(c.toLowerCase(Locale.ROOT)))
+                        .toList();
                 throw new ApiException(ErrorCode.IMPORT_COLUMNS_MISSING,
                         "Missing columns for format '" + format.displayName() + "': " + String.join(", ", missing),
                         Map.of("missingColumns", missing, "foundColumns", headers));

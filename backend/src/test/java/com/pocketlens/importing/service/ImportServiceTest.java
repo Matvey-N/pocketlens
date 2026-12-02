@@ -26,9 +26,12 @@ import com.pocketlens.importing.service.format.ColumnMapping;
 import com.pocketlens.importing.service.format.GenericCsvFormat;
 import com.pocketlens.importing.service.format.RevolutCsvFormat;
 import com.pocketlens.importing.service.format.SemicolonBankCsvFormat;
+import com.pocketlens.importing.service.format.SwedbankCsvFormat;
+import com.pocketlens.importing.service.format.SwedbankSemicolonCsvFormat;
 import com.pocketlens.support.TestData;
 import com.pocketlens.transaction.domain.Transaction;
 import com.pocketlens.transaction.persistence.TransactionRepository;
+import java.math.BigDecimal;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -59,7 +62,8 @@ class ImportServiceTest {
     @BeforeEach
     void setUp() {
         StatementFormatRegistry registry = new StatementFormatRegistry(List.of(new GenericCsvFormat(),
-                new RevolutCsvFormat(), new SemicolonBankCsvFormat()));
+                new RevolutCsvFormat(), new SemicolonBankCsvFormat(), new SwedbankCsvFormat(),
+                new SwedbankSemicolonCsvFormat()));
         service = new ImportService(registry, profiles, batches, transactions, new CsvReader(), fingerprints,
                 new MerchantNormalizer(), categorization, TestData.properties(), TestData.clock());
         when(batches.save(any())).thenAnswer(i -> TestData.withId(i.getArgument(0), UUID.randomUUID()));
@@ -168,6 +172,57 @@ class ImportServiceTest {
         assertThat(preview.headers()).containsExactly("Date", "Details", "Debit", "Credit", "Currency");
         assertThat(preview.rows()).hasSize(1);
         assertThat(preview.matchingFormats()).containsExactly("eu-debit-credit");
+    }
+
+    @Test
+    void importsSwedbankStatementWithoutBalanceRows() {
+        when(transactions.findExistingFingerprints(eq(USER_ID), anyCollection())).thenReturn(Set.of());
+        String csv = """
+                "Sąskaitos Nr.","","Data","Gavėjas","Paaiškinimai","Suma","Valiuta","D/K","Įrašo ID","Kodas",
+                "LT017300010000000000","10","2026-11-01","","Likutis pradžiai","120.00","EUR","K","","AS",
+                "LT017300010000000000","20","2026-11-03","MAXIMA LT","Pirkinys 1234","12.40","EUR","D","2026110300001","MK",
+                "LT017300010000000000","20","2026-11-05","UAB DARBDAVYS","Atlyginimas","1500.00","EUR","K","2026110500002","MK",
+                "LT017300010000000000","82","2026-11-30","","Apyvarta","12.40","EUR","D","","AS",
+                "LT017300010000000000","86","2026-11-30","","Likutis pabaigai","1607.60","EUR","K","","LS",
+                """;
+
+        CsvPreview preview = service.preview(file(csv));
+        assertThat(preview.matchingFormats()).containsExactly("swedbank");
+
+        ImportSummary summary = service.importStatement(USER_ID, file(csv), "swedbank", null);
+        assertThat(summary.rowsRead()).isEqualTo(5);
+        assertThat(summary.imported()).isEqualTo(2);
+        assertThat(summary.skipped()).isEqualTo(3);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Transaction>> saved = ArgumentCaptor.forClass(List.class);
+        verify(transactions).saveAll(saved.capture());
+        assertThat(saved.getValue()).extracting(Transaction::getAmount)
+                .containsExactly(new BigDecimal("-12.40"), new BigDecimal("1500.00"));
+        assertThat(saved.getValue().get(0).getDescription()).isEqualTo("MAXIMA LT Pirkinys 1234");
+    }
+
+    @Test
+    void importsSwedbankSemicolonExportInBalticCodePage() {
+        when(transactions.findExistingFingerprints(eq(USER_ID), anyCollection())).thenReturn(Set.of());
+        byte[] csv = """
+                Kliendi konto;Reatüüp;Kuupäev;Saaja/Maksja;Selgitus;Summa;Valuuta;Deebet/Kreedit
+                EE001;20;03.11.2026;Rimi;Toidukaubad;8,90;EUR;D
+                EE001;86;30.11.2026;;Lõppsaldo;100,00;EUR;K
+                """.getBytes(Charset.forName("windows-1257"));
+        ImportFile file = new ImportFile("swedbank.csv", "text/comma-separated-values", csv);
+
+        assertThat(service.preview(file).matchingFormats()).containsExactly("swedbank-semicolon");
+        ImportSummary summary = service.importStatement(USER_ID, file, "swedbank-semicolon", null);
+        assertThat(summary.imported()).isEqualTo(1);
+        assertThat(summary.skipped()).isEqualTo(1);
+    }
+
+    @Test
+    void swedbankRejectsUnknownDirection() {
+        String csv = "\"Data\",\"Paaiškinimai\",\"Suma\",\"Valiuta\",\"D/K\"\n\"2026-11-03\",\"X\",\"1.00\",\"EUR\",\"Z\"\n";
+        assertCode(() -> service.importStatement(USER_ID, file(csv), "swedbank", null), ErrorCode.IMPORT_ROWS_INVALID);
+        assertCode(() -> service.importStatement(USER_ID, file("Date,Description,Amount,Currency\n2026-11-01,x,1,EUR\n"),
+                "swedbank", null), ErrorCode.IMPORT_COLUMNS_MISSING);
     }
 
     @Test
