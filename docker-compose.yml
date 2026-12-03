@@ -5,11 +5,17 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: pocketlens
-      POSTGRES_USER: ${DB_USERNAME:-pocketlens}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
-    volumes: [db-data:/var/lib/postgresql/data]
+      # Schema owner: runs the Flyway migrations only.
+      POSTGRES_USER: ${DB_OWNER:-pocketlens_owner}
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?set DB_OWNER_PASSWORD in .env}
+      # Application login without superuser rights, created by infra/postgres/01-app-user.sh.
+      APP_DB_USER: ${DB_USERNAME:-pocketlens_app}
+      APP_DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-pocketlens}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_OWNER:-pocketlens_owner} -d pocketlens"]
       interval: 5s
       retries: 10
 
@@ -25,6 +31,9 @@ services:
     env_file: .env
     environment:
       DB_URL: jdbc:postgresql://db:5432/pocketlens
+      DB_USERNAME: ${DB_USERNAME:-pocketlens_app}
+      SPRING_FLYWAY_USER: ${DB_OWNER:-pocketlens_owner}
+      SPRING_FLYWAY_PASSWORD: ${DB_OWNER_PASSWORD}
       REDIS_URL: redis://redis:6379
       CACHE_TYPE: redis
       REDIS_HEALTH_ENABLED: "true"

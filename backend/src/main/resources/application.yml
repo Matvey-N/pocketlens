@@ -21,6 +21,10 @@ spring:
         order_updates: true
   flyway:
     enabled: true
+    # Migrations may run as the schema owner (SPRING_FLYWAY_USER / SPRING_FLYWAY_PASSWORD) while the application
+    # connects as DB_USERNAME; V3 then makes that login a member of the app_write role.
+    placeholders:
+      app_user: ${DB_USERNAME:pocketlens}
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379}
