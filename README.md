@@ -20,7 +20,7 @@ run — every figure is computed by SQL and the answer links to the exact transa
 ## Quick start
 
 ```bash
-cp .env.example .env            # set DB_PASSWORD and JWT_SECRET (≥ 32 chars); AI_API_KEY is optional
+cp .env.example .env            # set DB_OWNER_PASSWORD, DB_PASSWORD and JWT_SECRET (≥ 32 chars); AI_API_KEY is optional
 docker compose up --build -d
 ```
 
@@ -52,6 +52,27 @@ infra/        Prometheus and Grafana configuration
 ```
 
 ## Where each diploma criterion is implemented
+
+### Database (OLTP)
+
+All database materials are in [`docs/database/`](docs/database/README.md).
+
+| Requirement | Where |
+|---|---|
+| Data dictionary (tables, columns, types, keys, data quality) | [`docs/database/README.md` §3](docs/database/README.md#3-data-dictionary) |
+| Logical schema / ER diagram | [`docs/database/README.md` §2](docs/database/README.md#2-logical-schema) (Mermaid, rendered by GitHub) |
+| DDL script | [`docs/database/schema.sql`](docs/database/schema.sql) (one file) · migrations [`backend/src/main/resources/db/migration`](backend/src/main/resources/db/migration) |
+| Structure created by scripts, in Git | Flyway runs V1–V3 on start; nothing is created manually ([§9 versioning](docs/database/README.md#9-schema-versioning)) |
+| Modern RDBMS, 3NF, relationship types | PostgreSQL 16; 12 tables, one-to-many, optional and many-to-many relations ([§2](docs/database/README.md#2-logical-schema), [§10](docs/database/README.md#10-design-decisions)) |
+| Keys, NOT NULL / UNIQUE / CHECK, meaningful types | `NUMERIC(14,2)` money, `DATE`/`TIMESTAMPTZ`, CHECK constraints in `V3__integrity_roles_views.sql` |
+| Integrity and transactions | [§4](docs/database/README.md#4-integrity-and-transactions): atomic import, de-duplication by unique fingerprint, cascades |
+| Reference data and test data | `V2__default_categories_and_rules.sql` · [`docs/database/seed-demo-data.sql`](docs/database/seed-demo-data.sql) (3 months, 3 currencies, edge cases) |
+| Roles `app_read`, `app_write`, `app_admin`; app not superuser | `V3` + [`infra/postgres/01-app-user.sh`](infra/postgres/01-app-user.sh), [§7](docs/database/README.md#7-roles-and-access-rights) |
+| Passwords hashed | BCrypt (cost 12) in `users.password_hash` |
+| Indexes with justification | [§8](docs/database/README.md#8-indexes) (composite and partial indexes) |
+| Triggers, functions, views | [§5–6](docs/database/README.md#5-business-logic-in-the-database): category ownership trigger, `fn_spent_in_month`, `v_monthly_category_spending`, `v_budget_status` |
+| Personal data masking | `fn_mask_email`, `v_users_masked`; `app_read` cannot read `users` |
+| Automated checks | [`DatabaseIT`](backend/src/test/java/com/pocketlens/it/DatabaseIT.java) on real PostgreSQL (Testcontainers) |
 
 ### Back-end
 

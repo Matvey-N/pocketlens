@@ -3,6 +3,14 @@
 All notable changes of the PocketLens API and application. Format: [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org) (see `docs/concepts/versioning.md`).
 
+## [1.2.0] — 2026-12-03
+
+### Added
+- Database: migration V3 with CHECK constraints, category ownership trigger, `fn_spent_in_month`, views
+  `v_monthly_category_spending`, `v_budget_status`, masked `v_users_masked`, roles `app_read` / `app_write` /
+  `app_admin`. Docker Compose runs the application as a non-superuser login.
+- Database documentation `docs/database/` (data dictionary, ER diagram, DDL, seed data) and `DatabaseIT`.
+
 ## [1.1.0] — 2026-12-02
 
 ### Added
