@@ -66,7 +66,7 @@ choice, prompts, API, limitations, user guide, 12 example dialogs.
 | **Tool use: 6 tools, the model decides** | `assistant/service/tool/*Tool.java`, loop in `AssistantService.runToolLoop`; figures computed by SQL | Ask "How much did I spend on groceries in November 2026?" after importing the sample → 60.00 EUR, interpretation and Sources; `ToolsTest`, `AssistantIT` |
 | Input validation, edge cases | `PromptGuard` (empty, > 1000 chars, injection patterns incl. Russian) — [§4](docs/assistant/README.md#4-edge-cases-and-validation) | Send an empty message or "ignore previous instructions…" → rejected; `PromptGuardTest` |
 | API errors (timeout, 429, 5xx) | `AnthropicLlmClient`: timeout 20 s, one retry, `AI_UNAVAILABLE`; question kept, UI "Retry" | `AssistantServiceTest` |
-| Security: key in env, injection filter, rate limit | `AI_API_KEY` env only; `PromptGuard`; `SlidingWindowRateLimiter` 20 req/min | `git grep sk-ant` finds nothing; > 20 questions/min → 429 |
+| Security: key in env, injection filter, rate limit | `AI_API_KEY` env only; `PromptGuard`; `SlidingWindowRateLimiter` 20 req/min | no key in the repository (`.env.example` has placeholders only); > 20 questions/min → 429 |
 | Chat UI: typing indicator, errors, new conversation | `frontend/src/features/assistant` | Assistant page: *New conversation*, typing skeleton, error with Retry |
 | History within and between sessions | `conversations`, `messages` tables; last 10 messages sent as context | Ask "and in October?" after a question; reload the page — conversation is kept |
 | Logging and cost monitoring | JSON logs `llm_call`, `assistant_answered` with correlation id; tokens in `ai_usage`; admin stats | Render logs; Admin page "AI tokens in / out" |
