@@ -72,7 +72,7 @@ choice, prompts, API, limitations, user guide, 12 example dialogs.
 | Logging and cost monitoring | JSON logs `llm_call`, `assistant_answered` with correlation id; tokens in `ai_usage`; admin stats | Render logs; Admin page "AI tokens in / out" |
 | Multiple AI tasks | Chat assistant + AI categorisation with confidence threshold and review queue | Import a CSV → categories with "needs review" |
 | Answers with sources (post-processing) | Interpretation and source transaction ids stored per answer | Click *Sources* under an answer |
-| Cyrillic, ≥ 10 dialogs incl. incorrect requests | [§8](docs/assistant/README.md#8-example-dialogs-10) | Ask in Russian; `AssistantIT` |
+| Cyrillic, ≥ 10 dialogs incl. incorrect requests | [§8](docs/assistant/README.md#8-example-dialogs-12) | Ask in Russian; `AssistantIT` |
 | Limitations, user guide | [§6](docs/assistant/README.md#6-limitations--what-the-assistant-cannot-and-must-not-do), [§7](docs/assistant/README.md#7-user-guide) | Read |
 | Deployed | https://pocketlens-82iu.onrender.com | Open, register, import, ask |
 

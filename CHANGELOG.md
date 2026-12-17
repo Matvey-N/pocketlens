@@ -3,6 +3,13 @@
 All notable changes of the PocketLens API and application. Format: [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org) (see `docs/concepts/versioning.md`).
 
+## [1.2.1] — 2026-12-17
+
+### Fixed
+- Assistant: Retry button for failed questions; `AI_MAX_TOKENS` is used by the assistant (was fixed at 1024).
+- Tests: Russian question and Russian injection in `AssistantIT`.
+- Assistant documentation: real figures in example dialogs, section numbers, what is tested with a mocked model.
+
 ## [1.2.0] — 2026-12-03
 
 ### Added

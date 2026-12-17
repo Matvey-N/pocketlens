@@ -55,6 +55,7 @@ export default function AssistantPage() {
   const [remove] = useDeleteConversationMutation();
   const [ask, askState] = useAskMutation();
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const [lastQuestion, setLastQuestion] = useState<string | null>(null);
   const [sourcesFor, setSourcesFor] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -76,6 +77,7 @@ export default function AssistantPage() {
       navigate(`/assistant/${id}`);
     }
     setPendingQuestion(question);
+    setLastQuestion(question);
     await ask({ conversationId: id, content: question });
     setPendingQuestion(null);
   };
@@ -196,7 +198,19 @@ export default function AssistantPage() {
             </Box>
             <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
               {askProblem && !askState.isLoading && (
-                <Alert severity={askProblem.code === 'PROMPT_REJECTED' ? 'warning' : 'error'} sx={{ mb: 1 }}>
+                <Alert
+                  severity={askProblem.code === 'PROMPT_REJECTED' ? 'warning' : 'error'}
+                  sx={{ mb: 1 }}
+                  action={
+                    askProblem.code !== 'PROMPT_REJECTED' &&
+                    askProblem.code !== 'VALIDATION_FAILED' &&
+                    lastQuestion ? (
+                      <Button color="inherit" size="small" onClick={() => void send(lastQuestion)}>
+                        Retry
+                      </Button>
+                    ) : undefined
+                  }
+                >
                   {askProblem.code === 'AI_UNAVAILABLE'
                     ? 'The assistant is temporarily unavailable. Your question was saved — please try again later.'
                     : askProblem.detail}

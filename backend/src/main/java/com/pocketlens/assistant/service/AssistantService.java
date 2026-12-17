@@ -46,7 +46,6 @@ import tools.jackson.databind.json.JsonMapper;
 public class AssistantService {
 
     private static final Logger log = LoggerFactory.getLogger(AssistantService.class);
-    private static final int MAX_TOKENS = 1024;
     private static final int MAX_SOURCE_IDS = 1000;
     static final String FALLBACK_ANSWER = "I could not complete the analysis for this question. "
             + "Please try to ask it in a simpler way or for a shorter period.";
@@ -62,6 +61,7 @@ public class AssistantService {
     private final AiUsageService usageService;
     private final JsonMapper jsonMapper;
     private final AppProperties.Assistant settings;
+    private final int maxTokens;
     private final Clock clock;
 
     @SuppressWarnings("java:S107") // orchestrating service: dependencies are explicit collaborators
@@ -81,6 +81,7 @@ public class AssistantService {
         this.usageService = usageService;
         this.jsonMapper = jsonMapper;
         this.settings = properties.assistant();
+        this.maxTokens = properties.ai().maxTokens();
         this.clock = clock;
     }
 
@@ -116,7 +117,7 @@ public class AssistantService {
         Set<UUID> sourceIds = new LinkedHashSet<>();
         for (int iteration = 0; iteration < settings.maxToolIterations(); iteration++) {
             LlmResponse response = llmClient.send(new LlmRequest(system, dialogue, toolRegistry.definitions(), null,
-                    MAX_TOKENS));
+                    maxTokens));
             usageService.record(userId, AiUsageRecord.Purpose.ASSISTANT, response);
             if (!response.wantsTools()) {
                 String text = response.text();
