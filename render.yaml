@@ -5,6 +5,7 @@ services:
     name: pocketlens-api
     runtime: docker
     plan: free
+    autoDeployTrigger: checksPass
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /actuator/health/liveness
@@ -33,6 +34,7 @@ services:
     name: pocketlens
     runtime: docker
     plan: free
+    autoDeployTrigger: checksPass
     dockerfilePath: ./frontend/Dockerfile
     dockerContext: ./frontend
     healthCheckPath: /healthz

@@ -11,7 +11,7 @@ flowchart LR
     FE -->|"HTTPS, internal<br/>/api/* only"| BE["pocketlens-api<br/>Render web service, Docker<br/>Spring Boot 4, Java 21"]
     BE -->|"TLS (sslmode=require)<br/>5432"| DB[("Neon<br/>managed PostgreSQL 16<br/>eu-central-1 Frankfurt")]
     BE -->|"HTTPS"| AI["Anthropic API<br/>(managed AI service)"]
-    GH["GitHub<br/>repo + Actions CI"] -->|"auto-deploy on push to main"| R
+    GH["GitHub<br/>repo + Actions CI"] -->|"auto-deploy after checks pass"| R
 ```
 
 | Resource | Provider / service | Plan | Role |
