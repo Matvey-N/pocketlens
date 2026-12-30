@@ -35,7 +35,8 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AuthService(users, tokens, encoder, tokenService, TestData.properties(), TestData.clock());
+        service = new AuthService(users, tokens, encoder, tokenService,
+                new LoginAttemptGuard(TestData.clock()), TestData.properties(), TestData.clock());
         when(tokenService.createAccessToken(any())).thenReturn("access");
         when(tokenService.createRefreshToken()).thenReturn("refresh");
         when(tokenService.hash(anyString())).thenAnswer(i -> "hash-" + i.getArgument(0));

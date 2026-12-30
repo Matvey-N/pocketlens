@@ -63,7 +63,7 @@ public abstract class IntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("email", email, "password", "Secret12345",
                                 "displayName", "Tester", "acceptPrivacyNotice", true,
-                                "privacyNoticeVersion", "2026-11"))))
+                                "privacyNoticeVersion", "2026-12"))))
                 .andExpect(status().isCreated())
                 .andReturn();
         DocumentContext body = body(result);

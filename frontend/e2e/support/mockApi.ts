@@ -5,7 +5,7 @@ export const user = {
   email: 'anna@example.com',
   displayName: 'Anna',
   role: 'USER',
-  privacyNoticeVersion: '2026-11',
+  privacyNoticeVersion: '2026-12',
   createdAt: '2026-11-20T08:00:00Z',
 };
 

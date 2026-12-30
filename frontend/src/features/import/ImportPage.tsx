@@ -33,7 +33,9 @@ import { notify } from '@/features/notifications/notificationsSlice';
 import { filtersChanged, filtersReset } from '@/features/transactions/transactionFiltersSlice';
 import { formatDate } from '@/shared/lib/format';
 import type { CsvPreview, ImportProfileRequest, Problem } from '@/shared/types/api';
+import { TableSkeleton } from '@/shared/ui/LoadingSkeleton';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { QueryError } from '@/shared/ui/QueryError';
 
 const PROFILE_PREFIX = 'profile:';
 
@@ -46,7 +48,7 @@ export default function ImportPage() {
   const [preview, setPreview] = useState<CsvPreview | null>(null);
   const { data: formats = [] } = useFormatsQuery();
   const { data: profiles = [] } = useImportProfilesQuery();
-  const { data: history = [] } = useImportHistoryQuery();
+  const historyQuery = useImportHistoryQuery();
   const [importStatement, importState] = useImportStatementMutation();
   const [previewStatement, previewState] = usePreviewStatementMutation();
   const [createProfile, profileState] = useCreateImportProfileMutation();
@@ -179,11 +181,15 @@ export default function ImportPage() {
               <Typography variant="h6" component="h2" gutterBottom>
                 Recent imports
               </Typography>
-              {history.length === 0 ? (
+              {historyQuery.isLoading ? (
+                <TableSkeleton rows={3} />
+              ) : historyQuery.isError ? (
+                <QueryError error={historyQuery.error} onRetry={historyQuery.refetch} />
+              ) : !historyQuery.data?.length ? (
                 <Typography color="text.secondary">No imports yet.</Typography>
               ) : (
                 <List dense disablePadding>
-                  {history.map((h) => (
+                  {historyQuery.data.map((h) => (
                     <ListItem key={h.id} disableGutters divider>
                       <ListItemText
                         primary={h.fileName}

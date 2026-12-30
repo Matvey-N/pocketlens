@@ -4,6 +4,7 @@
 
 | Endpoint | Limit | Response when exceeded |
 |---|---|---|
+| `POST /auth/login` | 5 failed attempts in a row per e-mail, then blocked for 15 minutes | `429 RATE_LIMITED`, `Retry-After: <seconds>` |
 | `POST /conversations/{id}/messages` | 20 requests per minute per user (sliding window) | `429 RATE_LIMITED`, `Retry-After: <seconds>` |
 | Upload endpoints | 5 MB per file, 20 000 rows | `413 FILE_TOO_LARGE` / `400 IMPORT_FILE_INVALID` |
 | Assistant question | 1 000 characters | `400 VALIDATION_FAILED` |

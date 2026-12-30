@@ -10,8 +10,11 @@ public class RateLimitExceededException extends ApiException {
     private final long retryAfterSeconds;
 
     public RateLimitExceededException(long retryAfterSeconds) {
-        super(ErrorCode.RATE_LIMITED, "Request limit reached. Try again in " + retryAfterSeconds + " s",
-                Map.of("retryAfterSeconds", retryAfterSeconds));
+        this("Request limit reached. Try again in " + retryAfterSeconds + " s", retryAfterSeconds);
+    }
+
+    public RateLimitExceededException(String message, long retryAfterSeconds) {
+        super(ErrorCode.RATE_LIMITED, message, Map.of("retryAfterSeconds", retryAfterSeconds));
         this.retryAfterSeconds = retryAfterSeconds;
     }
 

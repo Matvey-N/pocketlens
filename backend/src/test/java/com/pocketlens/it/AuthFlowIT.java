@@ -58,7 +58,7 @@ class AuthFlowIT extends IntegrationTest {
 
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"bad\",\"password\":\"short\",\"displayName\":\"\","
-                                + "\"acceptPrivacyNotice\":false,\"privacyNoticeVersion\":\"2026-11\"}"))
+                                + "\"acceptPrivacyNotice\":false,\"privacyNoticeVersion\":\"2026-12\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(4)));
@@ -76,7 +76,7 @@ class AuthFlowIT extends IntegrationTest {
 
         mvc.perform(get("/api/v1/privacy-notice"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.version").value("2026-11"));
+                .andExpect(jsonPath("$.version").value("2026-12"));
     }
 
     @Test
@@ -85,8 +85,25 @@ class AuthFlowIT extends IntegrationTest {
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("email", session.email(), "password", "Secret12345",
                                 "displayName", "Again", "acceptPrivacyNotice", true,
-                                "privacyNoticeVersion", "2026-11"))))
+                                "privacyNoticeVersion", "2026-12"))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CONFLICT"));
+    }
+
+    @Test
+    void fiveFailedLoginsBlockTheAccountForAWhile() throws Exception {
+        Session session = register();
+        String wrong = json.writeValueAsString(Map.of("email", session.email(), "password", "Wrong12345"));
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(wrong))
+                    .andExpect(status().isUnauthorized());
+        }
+        String correct = json.writeValueAsString(Map.of("email", session.email(), "password", "Secret12345"));
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(correct))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+        mvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, session.bearer()))
+                .andExpect(status().isOk());
     }
 }

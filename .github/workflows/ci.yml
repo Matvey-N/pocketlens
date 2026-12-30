@@ -97,6 +97,44 @@ jobs:
           name: api-reference
           path: docs-site
 
+  performance:
+    name: Performance measurements
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pocketlens
+          POSTGRES_PASSWORD: pocketlens
+          POSTGRES_DB: pocketlens
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U pocketlens" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build
+        working-directory: backend
+        run: mvn -B -ntp -q package -DskipTests -Djacoco.skip=true
+      - name: Measure
+        env:
+          CACHE_TYPE: none
+          AI_API_KEY: stub
+          AI_BASE_URL: http://127.0.0.1:9999
+        run: |
+          python3 perf/stub_llm.py &
+          java -jar "$(ls backend/target/*.jar | grep -v original | head -1)" > app.log 2>&1 &
+          for i in $(seq 60); do curl -fs localhost:8080/actuator/health/liveness > /dev/null && break; sleep 2; done
+          python3 perf/measure.py | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+      - name: Application log on failure
+        if: failure()
+        run: tail -n 60 app.log
+
   images:
     name: Docker images → GitHub Container Registry
     needs: [backend, frontend, api-docs]

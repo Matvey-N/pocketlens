@@ -18,6 +18,7 @@ import com.pocketlens.assistant.service.tool.ToolContext;
 import com.pocketlens.assistant.service.tool.ToolInputException;
 import com.pocketlens.assistant.service.tool.ToolRegistry;
 import com.pocketlens.assistant.service.tool.ToolResult;
+import com.pocketlens.categorization.service.PiiSanitizer;
 import com.pocketlens.category.domain.Category;
 import com.pocketlens.category.service.CategoryService;
 import com.pocketlens.common.config.AppProperties;
@@ -53,6 +54,7 @@ public class AssistantService {
     private final LlmClient llmClient;
     private final ToolRegistry toolRegistry;
     private final PromptGuard promptGuard;
+    private final PiiSanitizer piiSanitizer;
     private final SlidingWindowRateLimiter rateLimiter;
     private final ConversationService conversationService;
     private final ConversationRepository conversations;
@@ -66,13 +68,14 @@ public class AssistantService {
 
     @SuppressWarnings("java:S107") // orchestrating service: dependencies are explicit collaborators
     public AssistantService(LlmClient llmClient, ToolRegistry toolRegistry, PromptGuard promptGuard,
-                            SlidingWindowRateLimiter rateLimiter, ConversationService conversationService,
+                            PiiSanitizer piiSanitizer, SlidingWindowRateLimiter rateLimiter, ConversationService conversationService,
                             ConversationRepository conversations, MessageRepository messages,
                             CategoryService categoryService, AiUsageService usageService, JsonMapper jsonMapper,
                             AppProperties properties, Clock clock) {
         this.llmClient = llmClient;
         this.toolRegistry = toolRegistry;
         this.promptGuard = promptGuard;
+        this.piiSanitizer = piiSanitizer;
         this.rateLimiter = rateLimiter;
         this.conversationService = conversationService;
         this.conversations = conversations;
@@ -98,7 +101,7 @@ public class AssistantService {
         Message stored = messages.save(Message.user(conversationId, question, clock.instant()));
         conversation.touch(question, clock.instant());
         conversations.save(conversation);
-        dialogue.add(LlmMessage.user(question));
+        dialogue.add(LlmMessage.user(piiSanitizer.sanitizeDialogue(question)));
 
         ToolContext context = new ToolContext(userId, LocalDate.now(clock));
         LoopResult result = runToolLoop(userId, context, dialogue);
@@ -166,7 +169,7 @@ public class AssistantService {
                     ? role == LlmMessage.Role.USER
                     : history.get(history.size() - 1).role() != role;
             if (expectedRole) {
-                history.add(new LlmMessage(role, List.of(new LlmContent.Text(m.getContent()))));
+                history.add(new LlmMessage(role, List.of(new LlmContent.Text(piiSanitizer.sanitizeDialogue(m.getContent())))));
             }
         }
         if (!history.isEmpty() && history.get(history.size() - 1).role() == LlmMessage.Role.USER) {

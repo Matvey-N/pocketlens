@@ -1,5 +1,6 @@
 package com.pocketlens.categorization.service;
 
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +18,26 @@ public class PiiSanitizer {
     private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.]+");
     private static final Pattern PHONE = Pattern.compile("\\+?\\d[\\d ()-]{7,}\\d");
     private static final Pattern LONG_NUMBER = Pattern.compile("\\b\\d{6,}\\b");
+
+    /** Dates and ranges of years look like phone numbers but carry the period of a question. */
+    private static final Pattern PERIOD = Pattern.compile(
+            "\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}[./-]\\d{1,2}[./-]\\d{4}\\b"
+                    + "|\\b(?:19|20)\\d{2}\\s?[-–/ ]\\s?(?:19|20)\\d{2}\\b(?![ -]?\\d)");
+
+    /** Like {@link #sanitize}, but keeps dates and year ranges, which free text of a dialogue contains. */
+    public String sanitizeDialogue(String text) {
+        if (text == null) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder();
+        Matcher period = PERIOD.matcher(text);
+        int end = 0;
+        while (period.find()) {
+            out.append(sanitize(text.substring(end, period.start()))).append(period.group());
+            end = period.end();
+        }
+        return out.append(sanitize(text.substring(end))).toString();
+    }
 
     public String sanitize(String text) {
         if (text == null) {

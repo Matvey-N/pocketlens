@@ -40,7 +40,7 @@ machine-readable `code`:
 | 422 | `IMPORT_COLUMNS_MISSING` | File does not match the format; `missingColumns`, `foundColumns` | Choose another format or save a mapping |
 | 422 | `IMPORT_ROWS_INVALID` | Invalid values; `rowErrors[]` (row number, message, max 20). Nothing imported | Fix the rows or the date/decimal format of the mapping |
 | 422 | `PROMPT_REJECTED` | Question matched the prompt-injection filter | Rephrase |
-| 429 | `RATE_LIMITED` | > 20 assistant questions per minute; `Retry-After` header and `retryAfterSeconds` | Wait and retry |
+| 429 | `RATE_LIMITED` | > 20 assistant questions per minute, or login after 5 failed attempts in a row (blocked for 15 min); `Retry-After` header and `retryAfterSeconds` | Wait and retry |
 | 500 | `INTERNAL_ERROR` | Unexpected error (logged with the correlation id) | Retry later, report the id |
 | 503 | `AI_UNAVAILABLE` | LLM provider not configured, timed out or failed after one retry | Retry later; data is kept |
 

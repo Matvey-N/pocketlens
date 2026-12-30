@@ -3,6 +3,18 @@
 All notable changes of the PocketLens API and application. Format: [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org) (see `docs/concepts/versioning.md`).
 
+## [1.3.0] — 2026-12-30
+
+### Added
+- Login is blocked for 15 minutes after five failed attempts in a row (429 with `Retry-After`).
+- Performance measurements `perf/` as a manually started CI job (NFR-P1, NFR-P3, NFR-P4).
+
+### Fixed
+- Account and card numbers, e-mail addresses and phone numbers are masked in assistant questions and history before
+  they are sent to the model.
+- Privacy notice (version 2026-12) states exactly what is removed; names of people are not recognised.
+- Import history shows a loading placeholder and an error with Retry instead of "No imports yet".
+
 ## [1.2.1] — 2026-12-17
 
 ### Fixed

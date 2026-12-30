@@ -31,4 +31,14 @@ class PiiSanitizerTest {
         assertThat(sanitizer.containsPii("SPOTIFY")).isFalse();
         assertThat(sanitizer.containsPii(null)).isFalse();
     }
+
+    @Test
+    void dialogueKeepsPeriodsButNotIdentifiers() {
+        assertThat(sanitizer.sanitizeDialogue("Spending 2026-11-01 – 2026-11-30, 01.10.2026 and 2025-2026?"))
+                .isEqualTo("Spending 2026-11-01 – 2026-11-30, 01.10.2026 and 2025-2026?");
+        assertThat(sanitizer.sanitizeDialogue("Paid to LT12 1000 0111 0100 1000 on 2026-11-05 from +370 612 34567?"))
+                .isEqualTo("Paid to [IBAN] on 2026-11-05 from [NUMBER]?");
+        assertThat(sanitizer.sanitizeDialogue("card 4111 1111 1111 1111")).doesNotContain("1111");
+        assertThat(sanitizer.sanitizeDialogue(null)).isEmpty();
+    }
 }

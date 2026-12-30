@@ -32,15 +32,18 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokens;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final LoginAttemptGuard loginAttempts;
     private final AppProperties.Jwt jwtSettings;
     private final Clock clock;
 
     public AuthService(UserRepository users, RefreshTokenRepository refreshTokens, PasswordEncoder passwordEncoder,
-                       TokenService tokenService, AppProperties properties, Clock clock) {
+                       TokenService tokenService, LoginAttemptGuard loginAttempts, AppProperties properties,
+                       Clock clock) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
+        this.loginAttempts = loginAttempts;
         this.jwtSettings = properties.jwt();
         this.clock = clock;
     }
@@ -65,12 +68,16 @@ public class AuthService {
 
     @Transactional
     public AuthTokens login(String email, String password) {
-        User user = users.findByEmailIgnoreCase(normalizeEmail(email))
+        String normalizedEmail = normalizeEmail(email);
+        loginAttempts.check(normalizedEmail);
+        User user = users.findByEmailIgnoreCase(normalizedEmail)
                 .filter(u -> passwordEncoder.matches(password, u.getPasswordHash()))
                 .orElseThrow(() -> {
                     log.info("login_failed");
+                    loginAttempts.failed(normalizedEmail);
                     return new ApiException(ErrorCode.INVALID_CREDENTIALS, "E-mail or password is incorrect");
                 });
+        loginAttempts.succeeded(normalizedEmail);
         log.info("login_succeeded userId={}", user.getId());
         return issueTokens(user);
     }

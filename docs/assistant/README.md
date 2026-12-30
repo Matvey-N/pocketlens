@@ -231,7 +231,7 @@ manually before the defence (time per answer is shown in the `llm_call durationM
 - **Metrics**: `/actuator/prometheus` (HTTP latency per endpoint, JVM), Grafana dashboard in
   `docker compose --profile monitoring`.
 - **Security**: API key only in the environment (`AI_API_KEY`, Render secret); prompt-injection filter; rate limit;
-  PII sanitiser before categorisation; tools are read-only and user-scoped; answers cannot reach other users'
+  PII sanitiser before categorisation and on questions and history (names of people are not recognised); tools are read-only and user-scoped; answers cannot reach other users'
   data even if the model is manipulated.
 - **Concurrency**: requests are handled by the servlet thread pool; each question is independent, conversation
   state is in PostgreSQL, so many users are served in parallel; the provider call has a 20 s timeout.

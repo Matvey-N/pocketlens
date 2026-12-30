@@ -26,6 +26,7 @@ import com.pocketlens.assistant.service.tool.ToolContext;
 import com.pocketlens.assistant.service.tool.ToolInputException;
 import com.pocketlens.assistant.service.tool.ToolRegistry;
 import com.pocketlens.assistant.service.tool.ToolResult;
+import com.pocketlens.categorization.service.PiiSanitizer;
 import com.pocketlens.category.service.CategoryService;
 import com.pocketlens.support.TestData;
 import java.util.ArrayList;
@@ -76,6 +77,7 @@ class AssistantServiceTest {
             }
         };
         service = new AssistantService(llm, new ToolRegistry(List.of(total)), new PromptGuard(TestData.properties()),
+                new PiiSanitizer(),
                 new SlidingWindowRateLimiter(TestData.properties(), TestData.clock()), conversationService,
                 conversations, messages, categories, usage, JsonMapper.builder().build(), TestData.properties(),
                 TestData.clock());
@@ -175,5 +177,20 @@ class AssistantServiceTest {
         verify(llm).send(request.capture());
         assertThat(request.getValue().messages()).extracting(LlmMessage::role)
                 .containsExactly(LlmMessage.Role.USER, LlmMessage.Role.ASSISTANT, LlmMessage.Role.USER);
+    }
+
+    @Test
+    void identifiersInTheQuestionAreMaskedForTheModelButKeptForTheUser() {
+        when(llm.send(any())).thenReturn(
+                new LlmResponse(List.of(new LlmContent.Text("No data.")), "end_turn", 1, 1));
+
+        String question = "How much did I send to LT121000011101001000 since 2026-10-01?";
+        AssistantAnswer answer = service.ask(USER_ID, CONVERSATION_ID, question);
+
+        ArgumentCaptor<LlmRequest> request = ArgumentCaptor.forClass(LlmRequest.class);
+        verify(llm).send(request.capture());
+        assertThat(request.getValue().messages().toString())
+                .contains("[IBAN]", "2026-10-01").doesNotContain("LT12");
+        assertThat(answer.question().getContent()).isEqualTo(question);
     }
 }
