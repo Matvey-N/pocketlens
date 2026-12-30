@@ -3,9 +3,16 @@ package com.pocketlens.ai.llm;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.pocketlens.common.config.AppProperties;
 import com.pocketlens.support.TestData;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 class AnthropicLlmClientTest {
@@ -59,5 +66,28 @@ class AnthropicLlmClientTest {
         DisabledLlmClient disabled = new DisabledLlmClient();
         assertThat(disabled.isAvailable()).isFalse();
         assertThatThrownBy(() -> disabled.send(null)).isInstanceOf(AiUnavailableException.class);
+    }
+
+    @Test
+    void brokenConnectionIsRetriedOnceAndReportedAsUnavailable() throws Exception {
+        AtomicInteger connections = new AtomicInteger();
+        try (ServerSocket provider = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
+            Thread.ofVirtual().start(() -> {
+                while (!provider.isClosed()) {
+                    try (Socket socket = provider.accept()) {
+                        connections.incrementAndGet();
+                        socket.getInputStream().read();
+                    } catch (IOException e) {
+                        return;
+                    }
+                }
+            });
+            AnthropicLlmClient broken = new AnthropicLlmClient(new AppProperties.Ai("key",
+                    "http://127.0.0.1:" + provider.getLocalPort(), "model", 64, Duration.ofSeconds(2), 0.8, 40));
+
+            assertThatThrownBy(() -> broken.send(new LlmRequest("system", List.of(LlmMessage.user("question")),
+                    List.of(), null, 64))).isInstanceOf(AiUnavailableException.class);
+        }
+        assertThat(connections.get()).isGreaterThanOrEqualTo(2);
     }
 }

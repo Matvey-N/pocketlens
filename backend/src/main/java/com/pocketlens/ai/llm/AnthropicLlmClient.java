@@ -10,8 +10,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
@@ -72,7 +72,8 @@ public class AnthropicLlmClient implements LlmClient {
                 if (!retryable) {
                     throw new AiUnavailableException("The AI provider rejected the request (HTTP " + status + ")");
                 }
-            } catch (ResourceAccessException e) {
+            } catch (RestClientException e) {
+                // Timeout, refused or broken connection, or a response that is not valid JSON.
                 log.warn("llm_call_failed attempt={} reason=timeout_or_network", attempt);
             }
         }

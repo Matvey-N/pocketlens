@@ -13,6 +13,7 @@ versions follow [Semantic Versioning](https://semver.org) (see `docs/concepts/ve
 - Account and card numbers, e-mail addresses and phone numbers are masked in assistant questions and history before
   they are sent to the model.
 - Privacy notice (version 2026-12) states exactly what is removed; names of people are not recognised.
+- A connection broken by the AI provider returns `AI_UNAVAILABLE` (503) after one retry instead of an internal error.
 - Import history shows a loading placeholder and an error with Retry instead of "No imports yet".
 
 ## [1.2.1] — 2026-12-17

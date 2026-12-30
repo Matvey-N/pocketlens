@@ -59,6 +59,8 @@ def timed(action):
 
 
 def summary(name, seconds, limit):
+    if not seconds:
+        return False
     ordered = sorted(seconds)
     p95 = ordered[math.ceil(0.95 * len(ordered)) - 1]
     median = ordered[len(ordered) // 2]
@@ -109,8 +111,8 @@ def main():
         errors = sum(not success for _, success in results)
         print(f"{count} concurrent users: {len(results)} questions, {errors} errors", flush=True)
         ok &= errors == 0
-        summary(f"NFR-P4 answer with {count} concurrent users minus {STUB_DELAY:.0f} s of simulated model time",
-                [max(0.0, s - STUB_DELAY) for s, _ in results], 7)
+        ok &= summary(f"NFR-P4 answer with {count} concurrent users minus {STUB_DELAY:.0f} s of simulated model time",
+                [max(0.0, s - STUB_DELAY) for s, success in results if success], 7)
     raise SystemExit(0 if ok else 1)
 
 

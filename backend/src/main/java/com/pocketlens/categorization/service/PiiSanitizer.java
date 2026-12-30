@@ -11,8 +11,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class PiiSanitizer {
 
+    /** Written without spaces, or in groups; later groups need a digit, so the next word is not swallowed. */
     private static final Pattern IBAN = Pattern.compile(
-            "\\b[A-Z]{2}\\d{2}(?:\\s?[A-Z0-9]{4}){2,7}(?:\\s?[A-Z0-9]{1,4})?\\b", Pattern.CASE_INSENSITIVE);
+            "\\b[A-Z]{2}\\d{2}(?:[A-Z0-9]{11,30}"
+                    + "|\\s?[A-Z0-9]{4}(?:\\s?(?=[A-Z]*\\d)[A-Z0-9]{4}){1,7}(?:\\s?(?=[A-Z]*\\d)[A-Z0-9]{1,4})?)\\b",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern CARD = Pattern.compile("\\b(?:\\d[ -]?){12,19}\\b");
     private static final Pattern MASKED_CARD = Pattern.compile("\\b\\d{4,6}\\*+\\d{2,4}\\b|\\*{2,}\\d{2,4}\\b");
     private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.]+");
