@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.DocumentContext;
 import java.util.List;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -84,10 +85,6 @@ class ExpenseFlowIT extends IntegrationTest {
                 .andExpect(jsonPath("$.currencies[0].income").value(2500.0))
                 .andExpect(jsonPath("$.budgets[0].health").value("EXCEEDED"));
 
-        mvc.perform(get("/api/v1/subscriptions").header(HttpHeaders.AUTHORIZATION, auth))
-                .andExpect(jsonPath("$[0].merchant").value("SPOTIFY"))
-                .andExpect(jsonPath("$[0].priceIncreased").value(true));
-
         mvc.perform(get("/api/v1/imports").header(HttpHeaders.AUTHORIZATION, auth))
                 .andExpect(jsonPath("$.length()").value(2));
         mvc.perform(get("/api/v1/imports/formats").header(HttpHeaders.AUTHORIZATION, auth))
@@ -139,5 +136,21 @@ class ExpenseFlowIT extends IntegrationTest {
             throw new IllegalStateException("No category " + name);
         }
         return ids.get(0);
+    }
+
+    @Test
+    void detectsActiveSubscriptionWithPriceIncrease() throws Exception {
+        // Relative dates: a subscription without recent payments is treated as cancelled.
+        LocalDate last = LocalDate.now().minusDays(5);
+        String csv = "Date,Description,Amount,Currency\n"
+                + last.minusMonths(2) + ",SPOTIFY P1234567,-10.99,EUR\n"
+                + last.minusMonths(1) + ",SPOTIFY P1234567,-10.99,EUR\n"
+                + last + ",SPOTIFY P1234567,-11.99,EUR\n";
+        Session session = register();
+        importCsv(session, csv);
+        mvc.perform(get("/api/v1/subscriptions").header(HttpHeaders.AUTHORIZATION, session.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].merchant").value("SPOTIFY"))
+                .andExpect(jsonPath("$[0].priceIncreased").value(true));
     }
 }
