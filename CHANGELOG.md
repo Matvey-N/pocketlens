@@ -14,6 +14,7 @@ versions follow [Semantic Versioning](https://semver.org) (see `docs/concepts/ve
   they are sent to the model.
 - Privacy notice (version 2026-12) states exactly what is removed; names of people are not recognised.
 - A connection broken by the AI provider returns `AI_UNAVAILABLE` (503) after one retry instead of an internal error.
+- Spring Boot 4.1.3 and Tomcat 11.0.29 (CVE-2026-59414, CVE-2026-118028).
 - Import history shows a loading placeholder and an error with Retry instead of "No imports yet".
 
 ## [1.2.1] — 2026-12-17
